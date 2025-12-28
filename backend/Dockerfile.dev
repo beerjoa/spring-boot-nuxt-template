@@ -1,0 +1,11 @@
+FROM gradle:jdk21-jammy
+
+WORKDIR /app
+COPY build.gradle.kts settings.gradle.kts ./
+# Download dependencies
+RUN gradle dependencies --no-daemon
+
+COPY src ./src
+
+# Enable Spring Boot DevTools restart
+CMD ["gradle", "bootRun", "--args='--spring.devtools.restart.enabled=true'"]

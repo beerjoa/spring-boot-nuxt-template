@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./backend/src:/app/src:z # Mount source code for hot reload
+      - ./backend/build.gradle.kts:/app/build.gradle.kts:z # Mount build config
+      - ./backend/settings.gradle.kts:/app/settings.gradle.kts:z
+    environment:
+      # Enable DevTools restart
+      - SPRING_DEVTOOLS_RESTART_ENABLED=true
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "24678:24678" # Vite HMR port
+    volumes:
+      - ./frontend:/app:z
+      - /app/node_modules # Anonymous volume for container node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
