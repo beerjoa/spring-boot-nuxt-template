@@ -1,75 +1,110 @@
-# Nuxt Minimal Starter
+# Frontend Implementation Guidelines
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+This document outlines the architecture, coding standards, and best practices for our Nuxt 3 application.
 
-## Setup
+## 1. Tech Stack & Environment
 
-Make sure to install dependencies:
+| Component            | Technology                 | Note                           |
+| -------------------- | -------------------------- | ------------------------------ |
+| **Framework**        | [Nuxt 3](https://nuxt.com) | SSR Enabled                    |
+| **Language**         | TypeScript                 | Strict mode enabled            |
+| **Styling**          | Tailwind CSS               | Utility-first CSS              |
+| **Icon Set**         | Nuxt Icon / Lucide         | (Recommended)                  |
+| **State Management** | Pinia                      | (Recommended for global state) |
+| **Package Manager**  | npm                        |                                |
 
-```bash
-# npm
-npm install
+---
 
-# pnpm
-pnpm install
+## 2. Directory Structure
 
-# yarn
-yarn install
+We follow the standard Nuxt 3 directory conventions with explicit organization rules:
 
-# bun
-bun install
+```text
+frontend/
+├── app.vue                  # Root component
+├── components/              # Reusable UI components (Auto-imported)
+│   ├── base/                # Atomic components (Buttons, Inputs)
+│   └── domain/              # Business-specific components
+├── composables/             # Shared logic (Auto-imported)
+├── layouts/                 # Page layouts (default.vue, auth.vue)
+├── pages/                   # File-based routing
+├── public/                  # Static assets (images, fonts)
+├── server/                  # Nitro server logic (API routes)
+├── types/                   # TypeScript interfaces/types
+└── utils/                   # Helper functions (Auto-imported)
 ```
 
-## Development Server
+---
 
-Start the development server on `http://localhost:3000`:
+## 3. Data Fetching & Integration
 
-```bash
-# npm
-npm run dev
+To maintain harmony with the Spring Boot backend, we strictly follow specific fetching patterns.
 
-# pnpm
-pnpm dev
+### Type-Safe API Wrapper
 
-# yarn
-yarn dev
+We do **not** use raw `fetch` or `axios`. We use the Nuxt built-in `useFetch` wrapped in a custom composable to enforce type safety and standardized response handling.
 
-# bun
-bun run dev
+- **API Interface**: Must match the backend's `ApiResponse<T>`.
+  - See implementation: [api.ts](types/api.ts)
+- **Composable**: encapsulating standard headers and error handling.
+  - See implementation: [useBackendFetch.ts](composables/useBackendFetch.ts)
+
+**Usage Example:**
+
+```typescript
+// Inside a script setup
+const { data, error } = await useBackendFetch<HelloResponse>("/api/hello");
+
+if (data.value?.success) {
+  console.log(data.value.data.message);
+}
 ```
 
-## Production
+### Proxy Configuration (CORS Handling)
 
-Build the application for production:
+To avoid CORS issues and simplify environment management, we use **Nitro Proxy**.
+requests to `/api/**` are proxied to the backend container.
 
-```bash
-# npm
-npm run build
+- See configuration: [nuxt.config.ts](nuxt.config.ts)
 
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+```typescript
+export default defineNuxtConfig({
+  routeRules: {
+    "/api/**": { proxy: "http://backend:8080/api/**" },
+  },
+});
 ```
 
-Locally preview production build:
+---
 
-```bash
-# npm
-npm run preview
+## 4. Coding Standards
 
-# pnpm
-pnpm preview
+### Composition API
 
-# yarn
-yarn preview
+- Use `<script setup lang="ts">` for all components.
+- Avoid `Options API`.
 
-# bun
-bun run preview
-```
+### SSR & Hydration
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+- **No Window Access**: Never access `window`, `document`, or `localStorage` directly in the top-level `setup` script. It will crash the server.
+- Use `onMounted` lifecycle hook if browser-specific API is needed.
+- Use `useCookie` for token storage (works on both Server & Client).
+
+### Styling
+
+- Use **Tailwind CSS** utility classes for layout and spacing.
+- Avoid standard CSS files unless for global resets or complex animations.
+
+### component naming
+
+- Multi-word names: `UserCard.vue`, `NavBar.vue` (PascalCase).
+- Base components: `BaseButton.vue`, `BaseInput.vue`.
+
+---
+
+## 5. Development Workflow
+
+1.  **Backend Alignment**: Check `backend/README.md` to understand the DTO structure.
+2.  **Define Type**: Add the response interface to `types/api.ts`.
+3.  **Implement Page/Component**: Use `useBackendFetch` to retrieve data.
+4.  **Handle States**: Handle `pending`, `error`, and `data.success` states explicitly.
