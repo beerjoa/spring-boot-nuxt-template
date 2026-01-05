@@ -16,6 +16,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
     ports:
+      - "3000:3000"
       - "24678:24678" # Vite HMR port
     volumes:
       - ./frontend:/app:z
